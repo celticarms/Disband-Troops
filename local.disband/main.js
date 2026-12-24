@@ -1,16 +1,22 @@
 import { installButtons } from './roster.js'
 
-// The public API has no roster editor. Bind only to the checked Steam build.
+// The public API has no roster editor. These aliases are specific to Steam 27638004.
 // Using the game's own order preserves pilot rules, kit, the crew log and events.
-const bundle = 'boot-edMHXMsK.js'
+const bundle = 'boot-CrqmEBoS.js'
 const minimum = 4
 const changed = 'The roster changed. Close this window and select the troops again.'
+const soloOnly = 'Disbanding is available in solo play only.'
 
-export function engineFor(boot) {
-  const service = boot.YW?.('reserve.returnToService')
-  if (typeof service?.fn !== 'function' || typeof service.spec?.predict !== 'function' ||
-      typeof boot.kk !== 'function' || typeof boot.s5 !== 'function') return null
-  return { service, session: boot.kk, militia: boot.s5 }
+export function engineFor({ _x: orderSpec, kE: session, te: militia }) {
+  if (typeof orderSpec !== 'function' || typeof session !== 'function' ||
+      typeof militia !== 'function') return null
+  const service = orderSpec('reserve.returnToService')
+  if (typeof service?.fn !== 'function' || typeof service.spec?.predict !== 'function') return null
+  return { service, session, militia }
+}
+
+function inCoop(g, engine) {
+  return engine.session()?.active || g.coopCaller || g.visit
 }
 
 function inQueue(queue, u) {
@@ -46,7 +52,7 @@ export function roster(g, kind, engine) {
   const ground = kind === 'ground'
   const blocked = message => ({ rows: [], limit: 0, message })
   if (!g?.campaign || !Array.isArray(g.squad) || g.campaign.endgame?.ended) return blocked('No active campaign.')
-  if (engine.session()?.active || g.coopCaller || g.visit) return blocked('Disbanding is available in solo play only.')
+  if (inCoop(g, engine)) return blocked(soloOnly)
   if (g.campaign.encounter) return blocked('Finish the encounter first.')
   if (ground && (!g.site || !g.fob?.colony || g.site.occupied || g.site.status === 'lost'))
     return blocked('Visit your colony first.')
@@ -128,7 +134,10 @@ export default async function setup(api) {
   let game
   const order = api.registerOrder('disband', (g, kind, picked) =>
     g === game ? disband(g, kind, picked, engine) : changed)
-  const bind = installButtons(api, (g, kind) => roster(g, kind, engine), order)
+  // A guest connection can start during review. Do not forward local roster
+  // references to the host, even if the order would be refused there.
+  const bind = installButtons(api, (g, kind) => roster(g, kind, engine), (g, kind, picked) =>
+    inCoop(g, engine) ? soloOnly : order(g, kind, picked))
   api.registerSystem({
     name: 'roster',
     init(g) {

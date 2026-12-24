@@ -1,7 +1,7 @@
 {
   "id": "local.disband",
   "name": "Disband Troops",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Select one or more Dropnauts in Crew or dismiss hired Ground Forces at a colony. Review names before confirming. Solo campaigns only. Requires Run code.",
   "requires": { "caps": ["api:registerOrder", "hook:init"] },
   "script": "main.js"

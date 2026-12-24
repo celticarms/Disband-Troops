@@ -1,6 +1,6 @@
-# Disband Troops 1.0.1
+# Disband Troops 1.0.2
 
-[Download 1.0.1](https://github.com/celticarms/Disband-Troops/releases/download/v1.0.1/Disband-Troops-1.0.1.zip) · [Release notes](https://github.com/celticarms/Disband-Troops/releases/tag/v1.0.1)
+[Download 1.0.2](https://github.com/celticarms/Disband-Troops/releases/download/v1.0.2/Disband-Troops-1.0.2.zip) · [Release notes](https://github.com/celticarms/Disband-Troops/releases/tag/v1.0.2)
 
 This solo Dropnauts mod lets you select one or more soldiers, review their names and confirm their dismissal. **Dismissal is permanent once saved.** Save first if you want the option to undo it. Turning the mod off does not bring dismissed troops back.
 
@@ -10,13 +10,12 @@ If installing from the ZIP, extract the `local.disband` folder into the folder o
 
 Enable **Disband Troops** in the Mods menu, allow **Run code**, then choose **Reload mods**. You can load an existing campaign. No other mod is required.
 
-When upgrading from 1.0.0, replace the files inside the original `local.disband` folder. Dropnauts may ask you to allow the updated code again. Gameplay mods disable achievements for that campaign.
+When upgrading from an earlier version, replace the files inside the original `local.disband` folder. Dropnauts will ask you to allow the updated code again. Gameplay mods disable achievements for that campaign.
 
-## Changes in 1.0.1
+## Changes in 1.0.2
 
-- Disbanding stops if a picked soldier changes teams during review, even if both teams have the same name.
-- Going back and reviewing a new selection restarts the full confirmation delay.
-- The maximum on the ship roster counts eligible soldiers and respects the four-person minimum. Soldiers in the med ward now show the recovery notice even if they are marked as boarded.
+- Updates the ship and colony roster integration for Steam build 27638004.
+- Cancels a pending dismissal if a co-op session starts during review, before sending an order.
 
 ## Aboard ship
 
@@ -32,7 +31,6 @@ Recall troops on missions and dismount vehicle crews before disbanding. Garrison
 
 ## Compatibility
 
-Tested with Steam build 27560714 (0.1.0+20261220.2320.0f1964a3). The game does not expose a public mod API for individual dismissals. The script checks this build's roster controls and internal order functions, and stops loading if it cannot identify them. Game updates may require a compatibility update.
+Targets Steam build 27638004 (0.1.0+20261223.2324.e36e86e9). The game does not expose a public mod API for individual dismissals. The script checks this build's startup file and internal order functions, and stops loading if it cannot identify them. Game updates may require a compatibility update.
 
 The mod adds no campaign fields, content tables or random rolls. It disables disbanding during co-op. Disable the mod and reload before joining a group that does not have matching mod files, load order and code permission.
-
