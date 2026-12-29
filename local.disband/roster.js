@@ -1,6 +1,6 @@
 const css = `
 button[data-local-disband] {color:#f2bd88;cursor:pointer}
-.mil__foot button[data-local-disband] {width:100%;min-height:26px}
+.mil__acts button[data-local-disband] {width:100%;min-height:26px}
 #local-disband {
   color-scheme:dark; background:#15202a; color:#edf3f6; border:1px solid #50626f;
   border-radius:8px; width:min(540px,92vw); max-width:94vw; max-height:90vh;
@@ -52,7 +52,7 @@ function button(text, fn, cls) {
 
 function openPanel(game, kind, snapshot, submit, warn) {
   const ship = kind === 'ship'
-  const { rows, limit, message } = snapshot
+  const { rows, limit, message, minimum = 4 } = snapshot
   const picked = new Set()
   const dialog = element('dialog')
   dialog.id = 'local-disband'
@@ -102,7 +102,7 @@ function openPanel(game, kind, snapshot, submit, warn) {
       ? (ship ? 'These Dropnauts leave their teams and rejoin the crew. Their kit returns to the armoury.' :
         'These soldiers leave the Ground Forces and stop drawing upkeep. Colony population stays the same.') +
         ' This is permanent. No refund.'
-      : ship ? 'Select troops to return to the crew. At least four living Dropnauts must remain.' :
+      : ship ? 'Select troops to return to the crew. At least ' + minimum + ' living Dropnauts must remain.' :
         'Select local hires to stand down. Dismount vehicle crews first.')
     list.replaceChildren()
     for (const row of checking ? picked : rows) {
@@ -171,16 +171,26 @@ export function installButtons(api, snapshot, submit) {
     trigger.dataset.k = api.id + ':' + kind
     host.append(trigger)
   }
-  // Both native panels rebuild their children, including while paused.
-  function refresh() {
-    if (!game) return
-    attach(document.querySelector('#viewpanel .dn-quick'), 'ship')
-    attach(document.querySelector('#roster [data-militia-roster] .mil__foot'), 'ground')
+  // Keep the colony action with Hire and Send in the sticky controls. The
+  // panel containers persist, but the game rebuilds their contents even on pause.
+  const panels = [
+    ['viewpanel', '.dn-quick', 'ship'],
+    ['roster', '[data-militia-roster] .mil__acts', 'ground']
+  ]
+  function watch([id, selector, kind]) {
+    const root = document.getElementById(id)
+    if (!root) return
+    const refresh = () => attach(root.querySelector(selector), kind)
+    const observer = new MutationObserver(refresh)
+    observer.observe(root, { childList: true, subtree: true })
+    refresh()
+    return observer
   }
-  setInterval(refresh, 300)
+  let observers = []
   return g => {
     if (game !== g && dialog?.open) dialog.close()
     game = g
-    refresh()
+    for (const observer of observers) observer?.disconnect()
+    observers = panels.map(watch)
   }
 }

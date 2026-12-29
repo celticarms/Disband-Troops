@@ -1,18 +1,19 @@
 import { installButtons } from './roster.js'
 
-// The public API has no roster editor. These aliases are specific to Steam 27638004.
+// The public crew API has no dismissal order. These aliases are specific to Steam 27744807.
 // Using the game's own order preserves pilot rules, kit, the crew log and events.
-const bundle = 'boot-CrqmEBoS.js'
-const minimum = 4
+const bundle = 'boot-CV1g4MUk.js'
 const changed = 'The roster changed. Close this window and select the troops again.'
 const soloOnly = 'Disbanding is available in solo play only.'
 
-export function engineFor({ _x: orderSpec, kE: session, te: militia }) {
+export function engineFor({ a36: orderSpec, lM: session, v4: militia }, api) {
   if (typeof orderSpec !== 'function' || typeof session !== 'function' ||
-      typeof militia !== 'function') return null
+      typeof militia !== 'function' || typeof api?.crew?.list !== 'function' ||
+      typeof api.getTable !== 'function') return null
   const service = orderSpec('reserve.returnToService')
   if (typeof service?.fn !== 'function' || typeof service.spec?.predict !== 'function') return null
-  return { service, session, militia }
+  return { service, session, militia, crew: api.crew,
+    minimum: () => api.getTable('CREW_TUNE')?.minRoster }
 }
 
 function inCoop(g, engine) {
@@ -40,7 +41,7 @@ function groundBlock(g, u, record) {
       u.postGuard || u.civMilitia) return 'Garrison or special duty'
   if (record.away || u.away || u.gfAway || u.mu || u.inbound || u.extracted) return 'Away from this colony'
   if (u.mounted || u._ride || record.ride) return 'Dismount first'
-  if (u.downed || u.carriedBy || u.carrying || u.reviving || u._heal) return 'Medical duty'
+  if (record.downed || u.downed || u.carriedBy || u.carrying || u.reviving || u._heal) return 'Medical duty'
   if (u.target?.alive || u._resp || u.investigating || u.salvager || u.order?.type === 'colonyBurial')
     return 'On duty'
   if (!g.units?.includes(u) || typeof g.removeCivilian !== 'function') return 'Unavailable'
@@ -58,8 +59,15 @@ export function roster(g, kind, engine) {
     return blocked('Visit your colony first.')
   if (!ground && (!g.campaign.ship?.hub || !Array.isArray(g.campaign.teams?.list)))
     return blocked('Open the Dropnauts roster first.')
-  const living = g.squad.filter(u => !u.dead)
-  const list = ground ? engine.militia(g) : living
+  // An increase in CREW_TUNE must invalidate the entire pending selection
+  // before the first native return, even when every single pick is eligible.
+  const floor = ground ? 0 : engine.minimum()
+  if (!Number.isInteger(floor) || (!ground && (floor < 1 || floor > 50)))
+    return blocked('The ship roster limit is unavailable.')
+  const minimum = ground ? 0 : Math.max(4, floor)
+  const list = ground ? engine.militia(g) : engine.crew.list()
+  if (!Array.isArray(list) || (!ground && (list.length !== g.squad.filter(u => !u.dead).length ||
+      list.some(u => !g.squad.includes(u) || u.dead)))) return blocked(changed)
   const rows = []
   for (const u of list) {
     if (!u || u.id == null || u.side !== 'friendly' || u.dead || u.isVehicle || u.civilian) continue
@@ -70,9 +78,9 @@ export function roster(g, kind, engine) {
     rows.push({ u, record, name: u.name, team: team?.name, teamId: team?.id, why })
   }
   const available = rows.filter(row => !row.why).length
-  const limit = ground ? available : Math.min(available, Math.max(0, living.length - minimum))
-  return { rows, limit, message: !rows.length ? (ground ? 'No local Ground Forces on duty.' : 'No Dropnauts found.') :
-    !ground && living.length <= minimum ? 'The ship needs at least four living Dropnauts.' : '' }
+  const limit = ground ? available : Math.min(available, Math.max(0, list.length - minimum))
+  return { rows, limit, minimum, message: !rows.length ? (ground ? 'No local Ground Forces on duty.' : 'No Dropnauts found.') :
+    !ground && list.length <= minimum ? 'The ship needs at least ' + minimum + ' living Dropnauts.' : '' }
 }
 
 function returnToCrew(g, u, service) {
@@ -129,7 +137,7 @@ export default async function setup(api) {
   const url = new URL('./assets/' + bundle, document.baseURI).href
   const loaded = performance.getEntriesByName(url).length ||
     [...document.querySelectorAll('link[rel="modulepreload"],script[src]')].some(el => (el.src || el.href) === url)
-  const engine = loaded && engineFor(await import(url))
+  const engine = loaded && engineFor(await import(url), api)
   if (!engine) throw new Error('Unsupported Dropnauts build. Disband Troops needs a compatibility update.')
   let game
   const order = api.registerOrder('disband', (g, kind, picked) =>
