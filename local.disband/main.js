@@ -1,12 +1,12 @@
 import { installButtons } from './roster.js'
 
-// The public crew API has no dismissal order. These aliases are specific to Steam 27744807.
+// The public crew API has no dismissal order. These aliases are specific to Steam 27749666.
 // Using the game's own order preserves pilot rules, kit, the crew log and events.
-const bundle = 'boot-CV1g4MUk.js'
+const bundle = 'boot-BXxf1g9f.js'
 const changed = 'The roster changed. Close this window and select the troops again.'
 const soloOnly = 'Disbanding is available in solo play only.'
 
-export function engineFor({ a36: orderSpec, lM: session, v4: militia }, api) {
+export function engineFor({ a3a: orderSpec, lM: session, v4: militia }, api) {
   if (typeof orderSpec !== 'function' || typeof session !== 'function' ||
       typeof militia !== 'function' || typeof api?.crew?.list !== 'function' ||
       typeof api.getTable !== 'function') return null
